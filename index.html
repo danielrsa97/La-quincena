@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi quincena en Guyana</title>
+<meta name="claude:search" content="Calculadora quincenal de salario en dólares guyaneses. Se marca cada día trabajado, faltas, tardanzas y horas extra, y calcula el bono semanal y el total. Feriados de Guyana en rojo, tema claro y oscuro.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3ef;--card:#fff;--ink:#10251c;--mut:#587066;--line:#d5e1da;--acc:#0b6b47;--on:#fff;--gold:#f2c230;--red:#c62835;--redbg:#fdecee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1813;--card:#14241d;--ink:#e7f2ec;--mut:#94ada2;--line:#274035;--acc:#4ecb95;--on:#06150e;--red:#ff7b84;--redbg:#38181d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1813;--card:#14241d;--ink:#e7f2ec;--mut:#94ada2;--line:#274035;--acc:#4ecb95;--on:#06150e;--red:#ff7b84;--redbg:#38181d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;transition:background .35s,color .35s}
+main{max-width:620px;margin:auto;padding:18px 14px 40px}
+h1,h2,.big{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0}
+h1{font-size:25px}h2{font-size:17px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;transition:transform .12s,background .25s}
+button:active{transform:scale(.95)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:10px 0}
+.seg button{padding:8px 4px;font-size:13px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.pay{background:#0b4a33;color:#fff;border-radius:22px;padding:20px;margin:14px 0;border-bottom:6px solid var(--gold)}
+.big{font-size:clamp(34px,11vw,52px);font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0 10px}
+.pay dl{display:grid;grid-template-columns:1fr auto;margin:0;gap:4px}.pay dd{margin:0;text-align:right;font-weight:700}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;transition:border-color .25s,background .35s}
+.day.hol{border:2px solid var(--red);background:var(--redbg)}
+.hol strong,.tag{color:var(--red)}
+.day .seg{margin:8px 0 0}
+.extra{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-top:8px;animation:in .25s ease}
+input[type=number]{width:84px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);vertical-align:-3px}
+.week{margin:18px 0 4px;color:var(--mut);font-weight:700}
+.lost{color:var(--red)}
+details{margin:12px 0}label{display:block;margin:6px 0}
+.note{color:var(--mut);font-size:13px}
+@keyframes in{from{opacity:0;transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="row"><h1>Mi quincena</h1><button id="theme">Cambiar tema</button></div>
+<div class="seg" id="roles"></div>
+<div class="row"><button id="prev" aria-label="Quincena anterior">‹</button><h2 id="period"></h2><button id="next" aria-label="Quincena siguiente">›</button></div>
+<section class="pay" aria-live="polite">
+<div>Vas a cobrar (GYD)</div><div class="big" id="total">$0</div>
+<dl id="summary"></dl>
+</section>
+<details><summary>Cambiar tarifas del puesto elegido</summary><div id="rates"></div></details>
+<div class="row"><button data-fill="5">Llenar lun a vie</button><button data-fill="6">Llenar lun a sáb</button><button id="clear">Borrar quincena</button></div>
+<p class="note" id="confirm"></p>
+<div id="days"></div>
+<p class="note">Cómo se calcula: el bono se paga por día trabajado y se pierde en toda la semana (lunes a domingo) si hay una falta o tardanza, aunque la semana cruce dos quincenas. “No se trabajó” no paga ni quita el bono. Los feriados se pagan a tarifa normal. Las fechas de fiestas religiosas pueden cambiar; confírmalas con el anuncio oficial. Feriados cargados: 2026 y 2027. Los datos se guardan solo en este navegador.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const HOL={};
+`2026:0101 Año Nuevo,0223 Día de la República,0303 Phagwah,0403 Viernes Santo,0406 Lunes de Pascua,0501 Día del Trabajo,0505 Día de la Llegada,0526 Independencia,0527 Eid al-Adha,0706 Día de CARICOM,0801 Emancipación,0803 Emancipación (feriado),0825 Youman Nabi,1108 Diwali,1109 Diwali (feriado),1225 Navidad,1226 Boxing Day,1228 Boxing Day (feriado)
+2027:0101 Año Nuevo,0223 Día de la República,0322 Phagwah,0326 Viernes Santo,0329 Lunes de Pascua,0501 Día del Trabajo,0505 Día de la Llegada,0516 Eid al-Adha,0517 Eid al-Adha (feriado),0526 Independencia,0705 Día de CARICOM,0801 Emancipación,0802 Emancipación (feriado),0814 Youman Nabi,1029 Diwali,1225 Navidad,1226 Boxing Day,1227 Navidad (feriado),1228 Boxing Day (feriado)`.split('\n').forEach(l=>{const[y,r]=l.split(':');r.split(',').forEach(x=>HOL[y+'-'+x.slice(0,2)+'-'+x.slice(2,4)]=x.slice(5))});
+let S={role:0,days:{},rates:[[10000,4000,1300],[7000,4000,1200],[8000,4000,1200]],theme:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem('quincena'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('quincena',JSON.stringify(S))}catch(e){}};
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const monday=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7);
+const lost=d=>{const m=monday(d);return[...Array(7).keys()].some(i=>{const x=S.days[key(new Date(m.getFullYear(),m.getMonth(),m.getDate()+i))];return x&&(x.s=='f'||x.s=='t'&&x.late)})};
+const now=new Date();let Y=now.getFullYear(),M=now.getMonth(),H=now.getDate()>15?1:0,shown=0;
+const dates=()=>{const a=H?16:1,b=H?new Date(Y,M+1,0).getDate():15;return[...Array(b-a+1).keys()].map(i=>new Date(Y,M,a+i))};
+function count(to){const from=shown,t0=performance.now();shown=to;(function f(t){const p=Math.max(0,Math.min(1,(t-t0)/450));if(shown!==to)return;$('total').textContent=money(from+(to-from)*p);if(p<1)requestAnimationFrame(f)})(t0)}
+function totals(){const[pay,bon,ot]=S.rates[S.role];let w=0,f=0,h=0,b=0,gone=0;
+dates().forEach(d=>{const x=S.days[key(d)];if(!x)return;if(x.s=='f')f++;if(x.s=='t'){w++;h+=+x.h||0;lost(d)?gone++:b++}});
+count(w*pay+b*bon+h*ot);
+$('summary').innerHTML=[[`Salario (${w} días)`,w*pay],[`Bono (${b} días)`,b*bon],[`Horas extra (${h} h)`,h*ot]].map(r=>`<dt>${r[0]}</dt><dd>${money(r[1])}</dd>`).join('')+`<dt>Días que faltaste</dt><dd>${f}</dd><dt>Bono perdido</dt><dd>${money(gone*bon)}</dd>`;
+document.querySelectorAll('.week').forEach(e=>{const l=lost(new Date(+e.dataset.t));e.classList.toggle('lost',l);e.textContent=e.dataset.l+(l?': bono perdido':': bono sin descuentos')})}
+function card(d){const k=key(d),x=S.days[k]||{},n=HOL[k];
+return`<div class="day${n?' hol':''}" data-k="${k}"><div class="row"><strong>${d.toLocaleDateString('es',{weekday:'long',day:'numeric'})}</strong>${n?`<span class="tag">Feriado: ${n}</span>`:''}</div><div class="seg">${[['t','Trabajé'],['f','Falté'],['n','No se trabajó']].map(o=>`<button data-s="${o[0]}" aria-pressed="${x.s==o[0]}">${o[1]}</button>`).join('')}</div>${x.s=='t'?`<div class="extra"><label><input type="checkbox" ${x.late?'checked':''}> Llegué tarde</label><label>Horas extra <input type="number" min="0" max="24" step="0.5" value="${x.h||''}" placeholder="0"></label></div>`:''}</div>`}
+function render(){$('period').textContent=(H?'16 al '+new Date(Y,M+1,0).getDate():'1 al 15')+' de '+new Date(Y,M).toLocaleDateString('es',{month:'long',year:'numeric'});
+$('roles').innerHTML=['Oficial','Ayudante','Ayudante superior'].map((n,i)=>`<button data-r="${i}" aria-pressed="${S.role==i}">${n}</button>`).join('');
+$('rates').innerHTML=['Salario diario','Bono diario','Hora extra'].map((n,i)=>`<label>${n} <input type="number" min="0" data-i="${i}" value="${S.rates[S.role][i]}"></label>`).join('');
+let last='',html='';dates().forEach(d=>{const m=monday(d);if(key(m)!=last){last=key(m);html+=`<div class="week" data-t="${+m}" data-l="Semana del ${m.getDate()}/${m.getMonth()+1}"></div>`}html+=card(d)});
+$('days').innerHTML=html;totals()}
+$('days').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const el=b.closest('.day'),k=el.dataset.k,o=S.days[k]||{};
+if(o.s==b.dataset.s)delete S.days[k];else S.days[k]={...o,s:b.dataset.s};
+const[y,m,d]=k.split('-');el.outerHTML=card(new Date(y,m-1,d));save();totals()};
+$('days').oninput=e=>{const x=S.days[e.target.closest('.day').dataset.k];if(e.target.type=='checkbox')x.late=e.target.checked;else x.h=Math.max(0,Math.min(24,+e.target.value||0));save();totals()};
+$('roles').onclick=e=>{if(e.target.dataset.r){S.role=+e.target.dataset.r;save();render()}};
+$('rates').onchange=e=>{S.rates[S.role][e.target.dataset.i]=Math.max(0,+e.target.value||0);save();totals()};
+const move=s=>{let n=Y*24+M*2+H+s;Y=Math.floor(n/24);M=Math.floor(n%24/2);H=n%2;render()};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+document.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{dates().forEach(d=>{const k=key(d),w=d.getDay();if(!S.days[k]&&w&&w<=+b.dataset.fill&&!HOL[k])S.days[k]={s:'t'}});save();render()});
+$('clear').onclick=()=>{$('confirm').innerHTML='¿Borrar los días de esta quincena? <button id="yes">Sí, borrar</button> <button id="no">No</button>'};
+$('confirm').onclick=e=>{if(e.target.id=='yes'){dates().forEach(d=>delete S.days[key(d)]);save();render()}if(e.target.tagName=='BUTTON')$('confirm').textContent=''};
+if(S.theme)document.documentElement.dataset.theme=S.theme;
+$('theme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;S.theme=r.dataset.theme=dark?'light':'dark';save()};
+render();
+</script>
+</body>
+</html>
